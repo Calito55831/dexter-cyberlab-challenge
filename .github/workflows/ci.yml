@@ -11,43 +11,29 @@ jobs:
     name: Build & Test Docker Image
     runs-on: ubuntu-latest
 
-    defaults:
-      run:
-        working-directory: app
-
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-
-      - name: Install dependencies
-        run: pip install -r requirements.txt
-
-      - name: Run basic health check on app
-        run: |
-          python -m pytest --version 2>/dev/null || pip install pytest
-          python -c "
-import sys
-sys.path.insert(0, '.')
-from main import app
-client = app.test_client()
-res = client.get('/health')
-assert res.status_code == 200, 'Health check failed'
-print('Health check passed')
-"
-
       - name: Build Docker image
-        run: docker build -t fintech-api:${{ github.sha }} .
+        run: docker build -t fintech-api:${{ github.sha }} ./app
 
-      - name: Run container and verify health endpoint
+      - name: Run container
         run: |
           docker run -d --name test-container -p 8080:8080 fintech-api:${{ github.sha }}
-          sleep 5
-          curl --fail http://localhost:8080/health || (docker logs test-container && exit 1)
+          sleep 8
+
+      - name: Test health endpoint
+        run: |
+          curl --fail --retry 3 --retry-delay 3 http://localhost:8080/health
+
+      - name: Test root endpoint
+        run: |
+          curl --fail http://localhost:8080/
+
+      - name: Show container logs
+        if: always()
+        run: docker logs test-container
 
       - name: Clean up
         if: always()
