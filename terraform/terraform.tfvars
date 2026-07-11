@@ -1,0 +1,15 @@
+aws_region           = "eu-west-1"
+project_name         = "dexter-fintech"
+environment          = "production"
+vpc_cidr             = "10.0.0.0/16"
+public_subnet_cidrs  = ["10.0.1.0/24", "10.0.2.0/24"]
+private_subnet_cidrs = ["10.0.10.0/24", "10.0.11.0/24"]
+availability_zones   = ["eu-west-1a", "eu-west-1b"]
+container_image      = "dexter-fintech-api:latest"
+task_cpu             = "256"
+task_memory          = "512"
+desired_count        = 2
+db_instance_class    = "db.t3.micro"
+db_name              = "dexterfintech"
+db_username          = "dexteradmin"
+db_password          = "REPLACE_WITH_STRONG_PASSWORD"
