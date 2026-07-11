@@ -1,0 +1,46 @@
+name: CI Pipeline
+
+on:
+  push:
+    branches: ["main", "develop"]
+  pull_request:
+    branches: ["main"]
+
+jobs:
+  build-and-test:
+    name: Build & Test Docker Image
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: |
+          cd app
+          pip install -r requirements.txt
+
+      - name: Run basic health check on app
+        run: |
+          cd app
+          python -c "from main import app; client = app.test_client(); res = client.get('/health'); assert res.status_code == 200, 'Health check failed'"
+
+      - name: Build Docker image
+        run: |
+          cd app
+          docker build -t fintech-api:${{ github.sha }} .
+
+      - name: Run container and verify health endpoint
+        run: |
+          docker run -d --name test-container -p 8080:8080 fintech-api:${{ github.sha }}
+          sleep 5
+          curl --fail http://localhost:8080/health || (docker logs test-container && exit 1)
+
+      - name: Clean up
+        if: always()
+        run: docker stop test-container && docker rm test-container
