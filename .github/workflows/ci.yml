@@ -26,13 +26,13 @@ jobs:
           pip install -r requirements.txt
 
       - name: Run basic health check on app
+        working-directory: app
         run: |
-          cd app
-          python -c "from main import app; client = app.test_client(); res = client.get('/health'); assert res.status_code == 200, 'Health check failed'"
+          python -c "from main import app; client = app.test_client(); res = client.get('/health'); assert res.status_code == 200, 'Health check failed'; print('Health check passed')"
 
       - name: Build Docker image
+        working-directory: app
         run: |
-          cd app
           docker build -t fintech-api:${{ github.sha }} .
 
       - name: Run container and verify health endpoint
@@ -43,4 +43,6 @@ jobs:
 
       - name: Clean up
         if: always()
-        run: docker stop test-container && docker rm test-container
+        run: |
+          docker stop test-container 2>/dev/null || true
+          docker rm test-container 2>/dev/null || true
