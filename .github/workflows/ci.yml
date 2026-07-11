@@ -11,6 +11,10 @@ jobs:
     name: Build & Test Docker Image
     runs-on: ubuntu-latest
 
+    defaults:
+      run:
+        working-directory: app
+
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -21,19 +25,23 @@ jobs:
           python-version: "3.11"
 
       - name: Install dependencies
-        run: |
-          cd app
-          pip install -r requirements.txt
+        run: pip install -r requirements.txt
 
       - name: Run basic health check on app
-        working-directory: app
         run: |
-          python -c "from main import app; client = app.test_client(); res = client.get('/health'); assert res.status_code == 200, 'Health check failed'; print('Health check passed')"
+          python -m pytest --version 2>/dev/null || pip install pytest
+          python -c "
+import sys
+sys.path.insert(0, '.')
+from main import app
+client = app.test_client()
+res = client.get('/health')
+assert res.status_code == 200, 'Health check failed'
+print('Health check passed')
+"
 
       - name: Build Docker image
-        working-directory: app
-        run: |
-          docker build -t fintech-api:${{ github.sha }} .
+        run: docker build -t fintech-api:${{ github.sha }} .
 
       - name: Run container and verify health endpoint
         run: |
